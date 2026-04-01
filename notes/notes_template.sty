@@ -1,0 +1,144 @@
+% --- Professional "Mathy" Homework Template ---
+\ProvidesPackage{math-homework}
+
+% --- Essential Packages ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{amsmath, amsthm, amssymb, mathtools, dsfont}
+\usepackage{graphicx, float}
+\usepackage[caption=false]{subfig}
+\usepackage[bottom]{footmisc}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{bm}        % Bold Math
+\usepackage{braket}    % Dirac notation
+\usepackage{siunitx}   % Units
+\usepackage{tensor}
+
+% --- Typography & Geometry (The "Mathy" Look) ---
+% Libertinus font: Classical, elegant, excellent math support
+\usepackage[mono=false]{libertinus} 
+\usepackage[libertinus]{newtxmath}
+
+% Cleaner geometry: Slightly more top/bottom whitespace for an academic feel
+\usepackage[
+    letterpaper,
+    left=1in, right=1in, top=1.2in, bottom=1.2in,
+    headsep=0.4in, footskip=0.5in
+]{geometry}
+
+% Centered Section Headers (Journal Style)
+\usepackage{titlesec}
+\titleformat{\section}[block]{\normalfont\Large\bfseries}{\thesection.}{1em}{}
+\titleformat{\subsection}[block]{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+% --- Problem & Solution Environments ---
+\usepackage[most]{tcolorbox}
+
+% A clean, minimalist left-bar style for problems
+\newenvironment{problem}{
+    \par\vspace{0.2cm}
+    \noindent\small\textbf{\textit{\textsf{Problem.}}}\\ 
+}{
+    \par\vspace{0.5cm}
+    \hfill 
+}
+
+
+% A simple, distinct solution environment
+\newenvironment{solution}{
+    \par\vspace{0.2cm}
+    \noindent\small\textbf{\textit{\textsf{Solution.}}}\\ 
+}{
+    \par\vspace{0.5cm}
+    \hfill \qedsymbol % Standard math QED symbol at end right
+}
+
+% --- Theorem Environments (Standard Math Style) ---
+% Using standard amsthm styles: bold title, italic body text.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+% --- Math & Physics Shortcuts (Kept from previous version) ---
+\newcommand{\R}{\mathbb{R}} \newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}} \newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}} \newcommand{\pr}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\csch}{\text{csch}}
+\newcommand{\arccosh}{\text{arccosh}}
+\newcommand{\imint}{\int_{-\infty}^{\infty}}
+\newcommand{\defaint}{\int_{-a}^{a}}
+\newcommand{\sphint}{\int_{0}^{2\pi}\int_0^{\pi}}
+\newcommand{\res}[2]{\text{Res}(#1, #2)}
+\newcommand{\hatx}{\hat{\mathbf{x}}}
+\newcommand{\hatr}{\hat{\mathbf{r}}}
+\newcommand{\hatphi}{\hat{\mathbf{\phi}}}
+\newcommand{\haty}{\hat{\mathbf{y}}}
+\newcommand{\hatz}{\hat{\mathbf{z}}}
+\newcommand{\spinup}{\begin{pmatrix} 1 \\ 0 \end{pmatrix}}
+\newcommand{\spindown}{\begin{pmatrix} 0 \\ 1 \end{pmatrix}}
+\newcommand{\pauliz}{\begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}}
+\newcommand{\paulix}{\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}}
+\newcommand{\pauliy}{\begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix}}
+
+\newcommand{\vecv}{\mathbf{v}} \newcommand{\vecF}{\mathbf{F}}
+\newcommand{\vecJ}{\mathbf{J}} \newcommand{\vecE}{\mathbf{E}}
+\newcommand{\conj}[1]{\overline{\mkern-1mu#1\mkern-1mu}}
+
+
+% Custom Tensors
+\DeclareFontFamily{OMS}{oasy}{\skewchar\font48 }
+\DeclareFontShape{OMS}{oasy}{m}{n}{<-5.5> oasy5 <5.5-6.5> oasy6 <6.5-7.5> oasy7 <7.5-8.5> oasy8 <8.5-9.5> oasy9 <9.5-> oasy10}{}
+\DeclareFontShape{OMS}{oasy}{b}{n}{<-6> oabsy5 <6-8> oabsy7 <8-> oabsy10}{}
+\DeclareSymbolFont{oasy}{OMS}{oasy}{m}{n}
+\DeclareMathSymbol{\smallleftrightarrow}{\mathrel}{oasy}{"24}
+
+% --- Code Listings Style ---
+\lstdefinestyle{mycode}{
+    basicstyle=\ttfamily\footnotesize, keywordstyle=\color{RoyalBlue}\bfseries,
+    commentstyle=\color{ForestGreen}\itshape, stringstyle=\color{RedOrange},
+    numberstyle=\tiny\color{gray}, numbers=left, frame=lines, % "lines" looks cleaner than "tb"
+    breaklines=true, tabsize=4
+}
+\lstset{style=mycode, language=Python}
+
+% --- Clean Headers ---
+\pagestyle{fancy}
+\fancyhf{}
+% Small Caps (\scshape) centered headers for an academic feel
+\fancyhead[C]{\scshape \small \hmwkClass \ $\cdot$ \ \hmwkAuthor \ $\cdot$ \ \hmwkTitle}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt} % No ugly line under header
+
+% --- Metadata ---
+\newcommand{\hmwkTitle}{Homework}
+\newcommand{\hmwkClass}{Course}
+\newcommand{\hmwkAuthor}{Student}
+\newcommand{\settitle}[1]{\renewcommand{\hmwkTitle}{#1}}
+\newcommand{\setclass}[1]{\renewcommand{\hmwkClass}{#1}}
+\newcommand{\setauthor}[1]{\renewcommand{\hmwkAuthor}{#1}}
+
+% Redefine maketitle for a cleaner look
+\renewcommand{\maketitle}{
+    \begin{center}
+        \vspace*{0.5cm}
+        {\LARGE \scshape \hmwkClass}\\[0.5em]
+        {\Large \bfseries \hmwkTitle}\\[0.5em]
+        {\large \hmwkAuthor}\\[1em]
+        \rule{\linewidth}{0.5pt} % A thin elegant line
+        \vspace*{1cm}
+    \end{center}
+}
+
+\sisetup{per-mode=symbol, exponent-product = \times}

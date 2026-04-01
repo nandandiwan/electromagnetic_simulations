@@ -1,0 +1,67 @@
+\documentclass[letterpaper, 12pt]{article}
+
+% Use our custom notes template
+\usepackage{notes_template}
+\setclass{EE 117: Electromagnetism and Waves}
+\setauthor{Nandan Diwan}
+\settitle{Project notes}
+% --- Document Starts Here ---
+\begin{document}
+\section{Initial Formulation}
+Faraday's law:
+\[\nabla \times \mathbf{E} = -\mu \frac{\partial \mathbf{H}}{\partial t}\]
+amperes
+\[\nabla \times \mathbf{H} = \epsilon \frac{\partial \mathbf{E}}{\partial t} + \sigma \mathbf{E}\]
+evaluate this:
+\[\frac{\partial E_z}{\partial y} - \frac{\partial E_y}{\partial z} = -\mu \frac{\partial H_x}{\partial t }\]
+\[\frac{\partial E_x}{\partial z} - \frac{\partial E_z}{\partial x} = -\mu \frac{\partial H_y}{\partial t }\]
+\[\frac{\partial E_y}{\partial x} - \frac{\partial E_x}{\partial y} = -\mu \frac{\partial H_z}{\partial t }\]
+and
+\[\frac{\partial H_z}{\partial y} - \frac{\partial H_y}{\partial z} = \epsilon\partial_tE_x + \sigma E_x\]
+\[\frac{\partial H_x}{\partial z} - \frac{\partial H_z}{\partial x} = \epsilon\partial_tE_y + \sigma E_y\]
+\[\frac{\partial H_y}{\partial x} - \frac{\partial H_x}{\partial y} = \epsilon\partial_tE_z + \sigma E_z\]
+\subsection{TM modes}
+\[\frac{\partial E_x}{\partial z} - \frac{\partial E_z}{\partial x} = -\mu \frac{\partial H_y}{\partial t }\]
+\[\frac{\partial E_z}{\partial y} - \frac{\partial E_y}{\partial z} = -\mu \frac{\partial H_x}{\partial t }\]
+\[\frac{\partial H_y}{\partial x} - \frac{\partial H_x}{\partial y} = \epsilon\partial_tE_z + \sigma E_z\]
+\subsection{TE modes}
+
+\section{Discretization}
+\subsection{Grid}
+We use the Yee grid 
+\begin{figure}[H]
+    \includegraphics[width=7cm]{figures/yeecell.png}
+\end{figure}
+This keeps the centered difference (second order error) :
+\[\left.\partial_xE_z \right|_{i+1/2,j} = \frac{E_z(i+1, j) - E_z(i,j)}{\Delta x}\]
+\[\left. \partial_x H_y \right|_{i,j} = \frac{H_y(i + \frac{1}{2}, j) - H_y(i - \frac{1}{2}, j)}{\Delta x}\]
+\[\left. \partial_y H_x \right|_{i,j} = \frac{H_x(i , j+ \frac{1}{2}) - H_x(i , j- \frac{1}{2})}{\Delta y}\]
+\subsection{Time (leap frog) and final discretization (TM waves)}
+This is a second order error scheme. 
+\[\partial_tH_x|^n  = \frac{H_x^{n + \frac{1}{2}} - H_x^{n - \frac{1}{2}}}{\Delta t}\]
+\[\partial_t E_z|^{n+1/2} = \frac{E_z^{n+1} - E_z^n}{\Delta t}\]
+Plugging in the equations above we get the expression below for the time step update:
+\[\left.E^{n+1}_z\right|_{i,j} = \frac{1- \frac{\sigma \Delta t }{2\epsilon}}{1 +\frac{\sigma \Delta t }{2\epsilon}}\left.E^{n}_z\right|_{i,j} + \frac{\frac{\Delta t}{\epsilon}}{1 + \frac{\sigma \Delta t }{2\epsilon}}\left[\frac{H_y(i+\frac{1}{2}, j) - H_y(i-\frac{1}{2}, j)}{\Delta x} - \frac{H_x(i,j+\frac{1}{2}) - H_x(i,j-\frac{1}{2})}{\Delta y}\right]\]
+\[\left.H^{n+1/2}_y\right|_{i+1/2,j} = \left.H^{n-1/2}_y\right|_{i+1/2,j} + \frac{\Delta }{\mu }\frac{E_z^n(i+1, j) - E^n_z(i,j)}{\Delta x}\]
+\[\left.H^{n+1/2}_x\right|_{i,j+1/2} = \left.H^{n-1/2}_x\right|_{i,j+1/2} + \frac{\Delta }{\mu }\frac{E_z^n(i, j+1) - E^n_z(i,j)}{\Delta y}\]
+
+\section{What to expect (point source)}
+In a rectangular cavity (see jackson chp 8 or griffiths chp 9):
+\[\nabla^2 E_z = \frac{1}{c^2}\frac{\partial ^2 E_z}{\partial t^2}\]
+Separate by variables $E=X(x)Y(y)F(t)$We have sinusodial solutions for $X$ and $Y$ :
+\[\frac{d^2 F}{dt^2} + \omega_{mn}F = 0\]
+\[\omega_{mn} = c\pi \sqrt{\left(\frac{m}{L_x}\right)^2 + \left(\frac{n}{L_y}\right)^2 }\]
+This has trig solutions. Now with a point source this is:
+\[\nabla^2 E_z - \frac{1}{c^2}\frac{\partial ^2 E_z}{\partial t^2} = s(t)\delta(x-x_0)\delta(y-y_0)\]
+Substitute the general solution for $E_z$ here, then multiply both sides $\sin(x\pi x/L_x)\sin(n\pi y/L_y)$ and integrate. Then:
+\[\frac{d^2 T_{mn}}{dt^2}  +\omega_{mn}^2T_{mn} = \frac{4}{L_xL_y}s(t)\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)\]
+The greens function for this is:
+\[G_{mn}(t,t_0) = \frac{4}{L_xL_y}\frac{\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)}{\omega_{mn}}\sin(\omega_{mn}t)\Theta(t)\]
+Now our full solution at a point is given by:
+\[E_z(x_p, y_p, t) = \sum_{m,n}\frac{4}{L_xL_y}\frac{\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)\sin\left(\frac{m\pi x_p}{L_x}\right)\sin\left(\frac{n\pi y_p}{L_y}\right)}{\omega_{mn}}\int_{0}^{t}s(t')\sin(\omega_{mn}(t-t'))dt'\]
+The fourier transform is this is:
+\[E_z(\mathbf{r_p}, t) = \lim_{\epsilon \rightarrow 0 }\sum_{m,n}\phi_{mn}(\mathbf{r_0})\phi_{mn}(\mathbf{r_p})\frac{1}{\omega_{mn}^2 - \omega^2 - j\epsilon\omega}S(\omega)\]
+where $S(\omega)$ is the FT of the source. The $\epsilon$ term pushes the poles in the LHP so when we integrate we get the correct causal relation. If its gaussian:
+\[s(t) = e^{-(t-t_0)^2/2\sigma_t^2}\]
+\[S(\omega ) = \sigma_t\sqrt{2\pi }e^{-\omega^2\sigma_t^2/2}e^{-i\omega t_0}\]
+\end{document}
