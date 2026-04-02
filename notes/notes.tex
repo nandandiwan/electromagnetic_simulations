@@ -42,8 +42,8 @@ This is a second order error scheme.
 \[\partial_t E_z|^{n+1/2} = \frac{E_z^{n+1} - E_z^n}{\Delta t}\]
 Plugging in the equations above we get the expression below for the time step update:
 \[\left.E^{n+1}_z\right|_{i,j} = \frac{1- \frac{\sigma \Delta t }{2\epsilon}}{1 +\frac{\sigma \Delta t }{2\epsilon}}\left.E^{n}_z\right|_{i,j} + \frac{\frac{\Delta t}{\epsilon}}{1 + \frac{\sigma \Delta t }{2\epsilon}}\left[\frac{H_y(i+\frac{1}{2}, j) - H_y(i-\frac{1}{2}, j)}{\Delta x} - \frac{H_x(i,j+\frac{1}{2}) - H_x(i,j-\frac{1}{2})}{\Delta y}\right]\]
-\[\left.H^{n+1/2}_y\right|_{i+1/2,j} = \left.H^{n-1/2}_y\right|_{i+1/2,j} + \frac{\Delta }{\mu }\frac{E_z^n(i+1, j) - E^n_z(i,j)}{\Delta x}\]
-\[\left.H^{n+1/2}_x\right|_{i,j+1/2} = \left.H^{n-1/2}_x\right|_{i,j+1/2} + \frac{\Delta }{\mu }\frac{E_z^n(i, j+1) - E^n_z(i,j)}{\Delta y}\]
+\[\left.H^{n+1/2}_y\right|_{i+1/2,j} = \left.H^{n-1/2}_y\right|_{i+1/2,j} + \frac{\Delta t}{\mu }\frac{E_z^n(i+1, j) - E^n_z(i,j)}{\Delta x}\]
+\[\left.H^{n+1/2}_x\right|_{i,j+1/2} = \left.H^{n-1/2}_x\right|_{i,j+1/2} + \frac{\Delta t}{\mu }\frac{E_z^n(i, j+1) - E^n_z(i,j)}{\Delta y}\]
 
 \section{What to expect (point source)}
 In a rectangular cavity (see jackson chp 8 or griffiths chp 9):
