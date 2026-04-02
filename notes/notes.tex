@@ -64,4 +64,25 @@ The fourier transform is this is:
 where $S(\omega)$ is the FT of the source. The $\epsilon$ term pushes the poles in the LHP so when we integrate we get the correct causal relation. If its gaussian:
 \[s(t) = e^{-(t-t_0)^2/2\sigma_t^2}\]
 \[S(\omega ) = \sigma_t\sqrt{2\pi }e^{-\omega^2\sigma_t^2/2}e^{-i\omega t_0}\]
+\section{ABC boundary conditions}
+If we are interested in finding the radiation pattern of an antennae, then we we typically only care about the near field pattern. Hence on our computational grid we have boundary condtions that act like they go on infinitely forever (standard PEC would reflect waves back). This creates:
+\[\frac{\partial E_u}{\partial x} - \frac{1}{c}\frac{E_u}{\partial t} = 0\]
+This becomes (on $x = 0$ on a rectangular grid)
+\[E^{n+1}(0,j) = E^n(1,j) +\frac{c\Delta t - \Delta x}{c \Delta t + x}(E^{n+1}(1,j) - E^n(0,j))\]
+We don't do these updates with $H$ since they are not truly on the boundary due to the staggering of the yee grid. 
+\section{What to expect (2D scattering problem)}
+A TMz plane wave propagating in the $\hatx$ direction is incident on an infinitely long perfectly conducting circular cylinder of radius a. Find the scattered electric field $E_z^{scatt}$ everywhere outside the cylinder.\\
+Our incident wave is given by: $E^i_z = E_0e^{-jkx}$. We will use cylindrical coordiantes so $x = r\cos(\phi)$. 
+\[E^{i}_z = E_0e^{-jkr\cos(\phi)} = E_0\sum_{n=-\infty}^\infty j^nJ_n((-kr))e^{jn\phi} \]
+where I used the jacobi anger expansion. Now we have to solve helmotz equation in cylindrical coordinates (for $E_z$). The radial solution is the bessel equation. For this the best basis are the travelling wave solutions or the hankel functions which are defined as:
+\[H_n^{(1)}(kr) = J_n(kr) + jN_n(kr) \qquad H_n^{(2)}(kr) = J_n(kr) - jN_n(kr) \]
+Now asymptotically, $H^{2}_n(kr)$ go as $e^{-j(kr)}$ so with $e^{j\omega t}$ these are the correct equations to use. Unlike the earlier case where we had time dependence since our system is time invariant, we can use the phasor solution for time dependence. Hence:
+\[E^{scatt}_z(r, \phi) = \sum_{-\infty }^{\infty}c_nH^{(2)}_n(kr)e^{jn\phi}\]
+Now we have our boundary condition (tangential fields are zero at conductor):
+\[E^i_z(r=a) + E^{scatt}_z(r=a) = 0\]
+\[ \sum_{n=-\infty}^\infty \left[E_0j^n(-1)^nJ_n(ka)e^{jn\phi} + c_nH^{(2)}_n(ka)e^{jn\phi}\right] = 0\]
+Let's for $c_n$ (used $J_n(-kr) = (-1)^nJ_n(kr)$) and $j^n(-1)^n = (-j)^n = j^{-n}$. 
+\[c_n = -E_0\frac{j^{-n }J_n(ka)}{H^{(2)}_n(ka)}\]
+This gives us:
+\[E^{scatt}_z(r, \phi) = -E_0 \sum_{n=-\infty}^\infty j^{-n}\frac{J_n(ka)}{H^{(2)}(ka)}H^{(2)}(kr)e^{jn\phi}\]
 \end{document}
