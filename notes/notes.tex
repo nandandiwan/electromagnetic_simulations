@@ -85,4 +85,26 @@ Let's for $c_n$ (used $J_n(-kr) = (-1)^nJ_n(kr)$) and $j^n(-1)^n = (-j)^n = j^{-
 \[c_n = -E_0\frac{j^{-n }J_n(ka)}{H^{(2)}_n(ka)}\]
 This gives us:
 \[E^{scatt}_z(r, \phi) = -E_0 \sum_{n=-\infty}^\infty j^{-n}\frac{J_n(ka)}{H^{(2)}(ka)}H^{(2)}(kr)e^{jn\phi}\]
+
+\section{PML}
+we define the derivative:
+\[\frac{\partial }{\partial \bar x } = \frac{1}{s_x}\frac{\partial }{\partial_x}  \]
+where:
+\[s_x = \kappa_x + \frac{\sigma_x}{\alpha_x + j\omega \epsilon_0}\]
+We get:
+\[j\omega \epsilon E_x = \frac{1}{S_x}\frac{\partial H_z}{\partial y} -\frac{1}{S_z}\frac{\partial H_y}{\partial z}  \] 
+\[j\omega \mu H_x  =- \frac{1}{S_y}\frac{\partial E_z}{\partial y} + \frac{1}{S_z}\frac{\partial E_y}{\partial z}\]
+Converting:
+\[\epsilon \frac{\partial E_x}{\partial t} = \bar S_y \star \frac{\partial H_z}{\partial y} - \bar S_z \star \frac{\partial E_y}{\partial z}\]
+and we get the resulting equation as well. 
+\[\bar S_w = \mathcal{F}^{-1}\left[\frac{1}{S_w}\right]\]
+\[\frac{1}{S_w} = \frac{a_w + j\omega \epsilon_0}{a_w\kappa_w + \sigma_w + j\omega \kappa \epsilon_0}\]
+Now we use:
+\[\frac{a + j\omega b }{c + j\omega d} =\frac{b}{d} + \frac{a - c\frac{b}{d}}{c + j\omega d}  = \frac{b}{d} + \frac{\frac{a}{c} - \frac{b}{d}}{1 + j\omega \frac{d}{c}}  \]
+Using this and some identities:
+\[\bar S_w = \frac{1}{\kappa_w}\delta(t) - \frac{\sigma_w}{\kappa_w^2 \epsilon_0}\exp\left(- t\left[\frac{a_w}{\epsilon_0} + \frac{\sigma_w}{\kappa_w \epsilon_0}\right]\right)\Theta(t)\]
+Doing algebra yields:
+\[\frac{\partial F }{\partial \bar x} = -\frac{\sigma_x}{\kappa_x^2 \epsilon_0}e^{-\left(\frac{\alpha_w}{\epsilon_0} + \frac{\sigma_w}{\kappa_w \epsilon_0}\right)t}\Theta(t)\star \frac{\partial F}{\partial x} + \frac{1}{\kappa_x}\frac{\partial F}{\partial x}  \]
+
+
 \end{document}
