@@ -1,0 +1,102 @@
+[
+  {
+    "case": "single_line",
+    "pml_cells": 40,
+    "grid": [
+      281,
+      281
+    ],
+    "steps": 3044,
+    "power_difference": 1.9006834106605197e-08,
+    "contour_error": 0.001437536394805039,
+    "tail_error": 3.6167047899403634e-12,
+    "baseline_grid": [
+      241,
+      241
+    ],
+    "baseline_pml_cells": 20,
+    "baseline_steps": 2884,
+    "wavelength_cells": 80,
+    "courant": 0.5
+  },
+  {
+    "case": "broadside",
+    "pml_cells": 40,
+    "grid": [
+      281,
+      281
+    ],
+    "steps": 3044,
+    "power_difference": 7.383106792602234e-09,
+    "contour_error": 0.0007247057961047854,
+    "tail_error": 3.5821559301727754e-12,
+    "baseline_grid": [
+      241,
+      241
+    ],
+    "baseline_pml_cells": 20,
+    "baseline_steps": 2884,
+    "wavelength_cells": 80,
+    "courant": 0.5
+  },
+  {
+    "case": "endfire",
+    "pml_cells": 40,
+    "grid": [
+      281,
+      281
+    ],
+    "steps": 3044,
+    "power_difference": 8.189106392997303e-09,
+    "contour_error": 0.0009484123395017141,
+    "tail_error": 2.925055005544559e-12,
+    "baseline_grid": [
+      241,
+      241
+    ],
+    "baseline_pml_cells": 20,
+    "baseline_steps": 2884,
+    "wavelength_cells": 80,
+    "courant": 0.5
+  },
+  {
+    "case": "strips_half",
+    "pml_cells": 40,
+    "grid": [
+      281,
+      281
+    ],
+    "steps": 3044,
+    "power_difference": 2.8890637162604094e-06,
+    "contour_error": 0.0016623782713688362,
+    "tail_error": 1.7731829813889872e-12,
+    "baseline_grid": [
+      241,
+      241
+    ],
+    "baseline_pml_cells": 20,
+    "baseline_steps": 2884,
+    "wavelength_cells": 80,
+    "courant": 0.5
+  },
+  {
+    "case": "strips_full",
+    "pml_cells": 40,
+    "grid": [
+      281,
+      281
+    ],
+    "steps": 3044,
+    "power_difference": 5.080048126604453e-07,
+    "contour_error": 0.0010224625937217402,
+    "tail_error": 1.211765694860159e-12,
+    "baseline_grid": [
+      241,
+      241
+    ],
+    "baseline_pml_cells": 20,
+    "baseline_steps": 2884,
+    "wavelength_cells": 80,
+    "courant": 0.5
+  }
+]

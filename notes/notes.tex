@@ -5,6 +5,7 @@
 \setclass{EE 117: Electromagnetism and Waves}
 \setauthor{Nandan Diwan}
 \settitle{Project notes}
+\setlength{\headheight}{14pt}
 % --- Document Starts Here ---
 \begin{document}
 \section{Initial Formulation}
@@ -21,14 +22,20 @@ and
 \[\frac{\partial H_x}{\partial z} - \frac{\partial H_z}{\partial x} = \epsilon\partial_tE_y + \sigma E_y\]
 \[\frac{\partial H_y}{\partial x} - \frac{\partial H_x}{\partial y} = \epsilon\partial_tE_z + \sigma E_z\]
 \subsection{TM modes}
+We take $\partial_z=0$. For TM$_z$ the nonzero fields are $E_z,H_x,H_y$ (so $H_z=0$).
 \[\frac{\partial E_x}{\partial z} - \frac{\partial E_z}{\partial x} = -\mu \frac{\partial H_y}{\partial t }\]
 \[\frac{\partial E_z}{\partial y} - \frac{\partial E_y}{\partial z} = -\mu \frac{\partial H_x}{\partial t }\]
 \[\frac{\partial H_y}{\partial x} - \frac{\partial H_x}{\partial y} = \epsilon\partial_tE_z + \sigma E_z\]
 \subsection{TE modes}
+For TE$_z$ we instead keep $E_x,E_y,H_z$ and set $E_z=0$. Taking $\partial_z=0$ in the original curl equations gives:
+\[\mu\partial_t H_z = \partial_y E_x-\partial_x E_y\]
+\[\epsilon\partial_t E_x+\sigma E_x=\partial_y H_z
+\qquad \epsilon\partial_t E_y+\sigma E_y=-\partial_x H_z\]
+These two polarizations can be updated separately in our 2D, isotropic materials.
 
 \section{Discretization}
 \subsection{Grid}
-We use the Yee grid 
+We use the Yee grid. Each component is placed where the centered difference of the other fields is needed, so we can evaluate the curls using the nearest surrounding samples. Staggering $E$ and $H$ in both space and time also gives an explicit leap frog update without solving a matrix equation at every step.
 \begin{figure}[H]
     \includegraphics[width=7cm]{figures/yeecell.png}
 \end{figure}
@@ -43,33 +50,69 @@ This is a second order error scheme.
 Plugging in the equations above we get the expression below for the time step update:
 \[\left.E^{n+1}_z\right|_{i,j} = \frac{1- \frac{\sigma \Delta t }{2\epsilon}}{1 +\frac{\sigma \Delta t }{2\epsilon}}\left.E^{n}_z\right|_{i,j} + \frac{\frac{\Delta t}{\epsilon}}{1 + \frac{\sigma \Delta t }{2\epsilon}}\left[\frac{H_y(i+\frac{1}{2}, j) - H_y(i-\frac{1}{2}, j)}{\Delta x} - \frac{H_x(i,j+\frac{1}{2}) - H_x(i,j-\frac{1}{2})}{\Delta y}\right]\]
 \[\left.H^{n+1/2}_y\right|_{i+1/2,j} = \left.H^{n-1/2}_y\right|_{i+1/2,j} + \frac{\Delta t}{\mu }\frac{E_z^n(i+1, j) - E^n_z(i,j)}{\Delta x}\]
-\[\left.H^{n+1/2}_x\right|_{i,j+1/2} = \left.H^{n-1/2}_x\right|_{i,j+1/2} + \frac{\Delta t}{\mu }\frac{E_z^n(i, j+1) - E^n_z(i,j)}{\Delta y}\]
+\[\left.H^{n+1/2}_x\right|_{i,j+1/2} = \left.H^{n-1/2}_x\right|_{i,j+1/2} - \frac{\Delta t}{\mu }\frac{E_z^n(i, j+1) - E^n_z(i,j)}{\Delta y}\]
+
+\subsection{Final discretization (TE waves)}
+We use the same centered differences, now with $E_x$ at $(i+1/2,j)$, $E_y$ at $(i,j+1/2)$ and $H_z$ at $(i+1/2,j+1/2)$. For example, the original $z$ component of Faraday's law becomes:
+\begin{align*}
+H_z^{n+1/2}(i+\tfrac12,j+\tfrac12)
+&=H_z^{n-1/2}(i+\tfrac12,j+\tfrac12)\\
+&\quad+\frac{\Delta t}{\mu}\left[
+\frac{E_x^n(i+\tfrac12,j+1)-E_x^n(i+\tfrac12,j)}{\Delta y}
+-\frac{E_y^n(i+1,j+\tfrac12)-E_y^n(i,j+\tfrac12)}{\Delta x}\right].
+\end{align*}
+For Ampere's law we average the conductivity term in time, $\sigma E\to\sigma(E^{n+1}+E^n)/2$, just as for TM. Define the local coefficients:
+\[C_a=\frac{1-\sigma\Delta t/(2\epsilon)}{1+\sigma\Delta t/(2\epsilon)},
+\qquad C_b=\frac{\Delta t/\epsilon}{1+\sigma\Delta t/(2\epsilon)}.\]
+Then:
+\begin{align*}
+E_x^{n+1}(i+\tfrac12,j)&=C_a E_x^n(i+\tfrac12,j)
++C_b\frac{H_z^{n+1/2}(i+\tfrac12,j+\tfrac12)-H_z^{n+1/2}(i+\tfrac12,j-\tfrac12)}{\Delta y},\\
+E_y^{n+1}(i,j+\tfrac12)&=C_a E_y^n(i,j+\tfrac12)
+-C_b\frac{H_z^{n+1/2}(i+\tfrac12,j+\tfrac12)-H_z^{n+1/2}(i-\tfrac12,j+\tfrac12)}{\Delta x}.
+\end{align*}
+In code these are the differences along axis 1 for \texttt{Ex} and axis 0 for \texttt{Ey}. The arrays have shapes $(N_x-1,N_y)$, $(N_x,N_y-1)$ and $(N_x-1,N_y-1)$ for \texttt{Ex}, \texttt{Ey} and \texttt{Hz}. The material coefficients are averaged onto the corresponding electric field locations in \texttt{compute\_coefficients}.
+
+\subsection{CFL stability}
+The time step cannot be chosen independently of the cell size. Substituting a discrete plane wave into the lossless update gives:
+\[\sin^2\left(\frac{\omega\Delta t}{2}\right)=v^2\Delta t^2
+\left[\frac{\sin^2(k_x\Delta x/2)}{\Delta x^2}
++\frac{\sin^2(k_y\Delta y/2)}{\Delta y^2}\right].\]
+For every grid wave to have a real frequency we require:
+\[v_{\max}\Delta t\sqrt{\frac{1}{\Delta x^2}+\frac{1}{\Delta y^2}}\leq 1.\]
+With square vacuum cells this is $S=c_0\Delta t/\Delta\leq1/\sqrt{2}$. Our code uses $S=0.5$, so it is below this limit. This prevents growing numerical waves; we still need enough cells per wavelength to reduce dispersion. The code stores $\widetilde H=\eta_0H$, where $\eta_0=\sqrt{\mu_0/\epsilon_0}$, which explains the common coefficient $S$ in the vacuum $E$ and $H$ updates. Also, \texttt{sigma\_norm} denotes $\sigma\Delta t/(2\epsilon)$.
 
 \section{What to expect (point source)}
 In a rectangular cavity (see jackson chp 8 or griffiths chp 9):
 \[\nabla^2 E_z = \frac{1}{c^2}\frac{\partial ^2 E_z}{\partial t^2}\]
 Separate by variables $E=X(x)Y(y)F(t)$We have sinusodial solutions for $X$ and $Y$ :
-\[\frac{d^2 F}{dt^2} + \omega_{mn}F = 0\]
+\[\frac{d^2 F}{dt^2} + \omega_{mn}^2F = 0\]
 \[\omega_{mn} = c\pi \sqrt{\left(\frac{m}{L_x}\right)^2 + \left(\frac{n}{L_y}\right)^2 }\]
 This has trig solutions. Now with a point source this is:
-\[\nabla^2 E_z - \frac{1}{c^2}\frac{\partial ^2 E_z}{\partial t^2} = s(t)\delta(x-x_0)\delta(y-y_0)\]
-Substitute the general solution for $E_z$ here, then multiply both sides $\sin(x\pi x/L_x)\sin(n\pi y/L_y)$ and integrate. Then:
+\[\nabla^2 E_z - \frac{1}{c^2}\frac{\partial ^2 E_z}{\partial t^2} = -\frac{s(t)}{c^2}\delta(x-x_0)\delta(y-y_0)\]
+Here $s(t)$ is the forcing in the second-order time equation. Substitute the general solution for $E_z$ here, then multiply both sides $\sin(m\pi x/L_x)\sin(n\pi y/L_y)$ and integrate. Then:
 \[\frac{d^2 T_{mn}}{dt^2}  +\omega_{mn}^2T_{mn} = \frac{4}{L_xL_y}s(t)\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)\]
 The greens function for this is:
-\[G_{mn}(t,t_0) = \frac{4}{L_xL_y}\frac{\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)}{\omega_{mn}}\sin(\omega_{mn}t)\Theta(t)\]
+\[G_{mn}(t,t_0) = \frac{4}{L_xL_y}\frac{\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)}{\omega_{mn}}\sin[\omega_{mn}(t-t_0)]\Theta(t-t_0)\]
 Now our full solution at a point is given by:
 \[E_z(x_p, y_p, t) = \sum_{m,n}\frac{4}{L_xL_y}\frac{\sin\left(\frac{m\pi x_0}{L_x}\right)\sin\left(\frac{n\pi y_0}{L_y}\right)\sin\left(\frac{m\pi x_p}{L_x}\right)\sin\left(\frac{n\pi y_p}{L_y}\right)}{\omega_{mn}}\int_{0}^{t}s(t')\sin(\omega_{mn}(t-t'))dt'\]
 The fourier transform is this is:
-\[E_z(\mathbf{r_p}, t) = \lim_{\epsilon \rightarrow 0 }\sum_{m,n}\phi_{mn}(\mathbf{r_0})\phi_{mn}(\mathbf{r_p})\frac{1}{\omega_{mn}^2 - \omega^2 - j\epsilon\omega}S(\omega)\]
-where $S(\omega)$ is the FT of the source. The $\epsilon$ term pushes the poles in the LHP so when we integrate we get the correct causal relation. If its gaussian:
+\[\widehat E_z(\mathbf{r_p}, \omega) = \lim_{\gamma \rightarrow 0^+ }\sum_{m,n}\phi_{mn}(\mathbf{r_0})\phi_{mn}(\mathbf{r_p})\frac{1}{\omega_{mn}^2 - \omega^2 + j\gamma\omega}S(\omega)\]
+where $\phi_{mn}=2\sin(m\pi x/L_x)\sin(n\pi y/L_y)/\sqrt{L_xL_y}$ and $S(\omega)$ is the FT of the source. With the inverse transform $e^{j\omega t}$, the positive damping term pushes the poles into the upper half of the $\omega$ plane and gives the causal relation. If its gaussian:
 \[s(t) = e^{-(t-t_0)^2/2\sigma_t^2}\]
 \[S(\omega ) = \sigma_t\sqrt{2\pi }e^{-\omega^2\sigma_t^2/2}e^{-i\omega t_0}\]
 \section{ABC boundary conditions}
-If we are interested in finding the radiation pattern of an antennae, then we we typically only care about the near field pattern. Hence on our computational grid we have boundary condtions that act like they go on infinitely forever (standard PEC would reflect waves back). This creates:
-\[\frac{\partial E_u}{\partial x} - \frac{1}{c}\frac{E_u}{\partial t} = 0\]
-This becomes (on $x = 0$ on a rectangular grid)
-\[E^{n+1}(0,j) = E^n(1,j) +\frac{c\Delta t - \Delta x}{c \Delta t + x}(E^{n+1}(1,j) - E^n(0,j))\]
-We don't do these updates with $H$ since they are not truly on the boundary due to the staggering of the yee grid. 
+For an antenna we want waves to leave the computational grid as if space continued forever. A PEC wall would reflect them back and change the fields we use to find the radiation pattern.
+\subsection{Mur ABC}
+At the left wall an outgoing wave has the form $E_u=f(t+x/c)$, so:
+\[\frac{\partial E_u}{\partial x}-\frac{1}{c}\frac{\partial E_u}{\partial t}=0.\]
+Center both derivatives halfway between the boundary and its neighbor, and halfway between time steps. Rearranging gives the first order Mur update:
+\[E^{n+1}(0,j)=E^n(1,j)+\frac{c\Delta t-\Delta x}{c\Delta t+\Delta x}
+\left[E^{n+1}(1,j)-E^n(0,j)\right].\]
+The other walls use the same expression with the inward neighbor and the appropriate cell spacing. In \texttt{mur\_abc\_test.ipynb}, the method
+\texttt{apply\_mur\_abc\_boundary\_conditions} uses the coefficient $(S-1)/(S+1)$. The \texttt{\_ez\_left\_old} etc. arrays store the previous \emph{neighbor} fields; the boundary array still contains its old value when the interior update finishes. After applying Mur we save the new neighbors for the next step.
+
+For TM we update $E_z$ on all four walls. For TE we update $E_y$ on the left/right and $E_x$ on the bottom/top, since these are the tangential components. We don't apply a separate $H$ boundary update since these samples lie half a cell inward. The code updates the $x$ walls before the $y$ walls, so the latter overwrite the $E_z$ corners. This is a simple first order treatment: it works best for normal incidence, with more reflection for oblique waves and at corners. The coefficient here assumes vacuum at the boundary.
 \section{What to expect (2D scattering problem)}
 A TMz plane wave propagating in the $\hatx$ direction is incident on an infinitely long perfectly conducting circular cylinder of radius a. Find the scattered electric field $E_z^{scatt}$ everywhere outside the cylinder.\\
 Our incident wave is given by: $E^i_z = E_0e^{-jkx}$. We will use cylindrical coordiantes so $x = r\cos(\phi)$. 
@@ -84,27 +127,136 @@ Now we have our boundary condition (tangential fields are zero at conductor):
 Let's for $c_n$ (used $J_n(-kr) = (-1)^nJ_n(kr)$) and $j^n(-1)^n = (-j)^n = j^{-n}$. 
 \[c_n = -E_0\frac{j^{-n }J_n(ka)}{H^{(2)}_n(ka)}\]
 This gives us:
-\[E^{scatt}_z(r, \phi) = -E_0 \sum_{n=-\infty}^\infty j^{-n}\frac{J_n(ka)}{H^{(2)}(ka)}H^{(2)}(kr)e^{jn\phi}\]
+\[E^{scatt}_z(r, \phi) = -E_0 \sum_{n=-\infty}^\infty j^{-n}\frac{J_n(ka)}{H_n^{(2)}(ka)}H_n^{(2)}(kr)e^{jn\phi}\]
 
 \section{PML}
-we define the derivative:
-\[\frac{\partial }{\partial \bar x } = \frac{1}{s_x}\frac{\partial }{\partial_x}  \]
-where:
-\[s_x = \kappa_x + \frac{\sigma_x}{\alpha_x + j\omega \epsilon_0}\]
-We get:
-\[j\omega \epsilon E_x = \frac{1}{S_x}\frac{\partial H_z}{\partial y} -\frac{1}{S_z}\frac{\partial H_y}{\partial z}  \] 
-\[j\omega \mu H_x  =- \frac{1}{S_y}\frac{\partial E_z}{\partial y} + \frac{1}{S_z}\frac{\partial E_y}{\partial z}\]
-Converting:
-\[\epsilon \frac{\partial E_x}{\partial t} = \bar S_y \star \frac{\partial H_z}{\partial y} - \bar S_z \star \frac{\partial E_y}{\partial z}\]
-and we get the resulting equation as well. 
-\[\bar S_w = \mathcal{F}^{-1}\left[\frac{1}{S_w}\right]\]
-\[\frac{1}{S_w} = \frac{a_w + j\omega \epsilon_0}{a_w\kappa_w + \sigma_w + j\omega \kappa \epsilon_0}\]
-Now we use:
-\[\frac{a + j\omega b }{c + j\omega d} =\frac{b}{d} + \frac{a - c\frac{b}{d}}{c + j\omega d}  = \frac{b}{d} + \frac{\frac{a}{c} - \frac{b}{d}}{1 + j\omega \frac{d}{c}}  \]
-Using this and some identities:
-\[\bar S_w = \frac{1}{\kappa_w}\delta(t) - \frac{\sigma_w}{\kappa_w^2 \epsilon_0}\exp\left(- t\left[\frac{a_w}{\epsilon_0} + \frac{\sigma_w}{\kappa_w \epsilon_0}\right]\right)\Theta(t)\]
-Doing algebra yields:
-\[\frac{\partial F }{\partial \bar x} = -\frac{\sigma_x}{\kappa_x^2 \epsilon_0}e^{-\left(\frac{\alpha_w}{\epsilon_0} + \frac{\sigma_w}{\kappa_w \epsilon_0}\right)t}\Theta(t)\star \frac{\partial F}{\partial x} + \frac{1}{\kappa_x}\frac{\partial F}{\partial x}  \]
+Mur approximates an outgoing wave at the last row of cells. For waves leaving at many angles, we instead surround the physical region with a perfectly matched layer (PML): a coordinate stretch that damps an outgoing wave without changing the impedance at the interface in the continuous equations. We turn on the damping gradually because a discrete grid is not perfectly reflectionless.
 
+With the $e^{j\omega t}$ convention we define the derivative:
+\[\frac{\partial}{\partial\bar x}=\frac{1}{s_x}\frac{\partial}{\partial x},
+\qquad s_x=\kappa_x+\frac{\sigma_x}{\alpha_x+j\omega\epsilon_0}.\]
+Here $\sigma_x$ is the PML damping parameter, not the physical conductivity of the antenna. In the interior $\kappa_x=1$, $\sigma_x=\alpha_x=0$, so the original derivative is recovered. The same stretch is used in both curl equations. For example:
+\[j\omega\epsilon E_x=\frac{1}{s_y}\frac{\partial H_z}{\partial y}
+-\frac{1}{s_z}\frac{\partial H_y}{\partial z},\qquad
+j\omega\mu H_x=-\frac{1}{s_y}\frac{\partial E_z}{\partial y}
++\frac{1}{s_z}\frac{\partial E_y}{\partial z}.\]
+Converting to time:
+\[\epsilon\partial_t E_x=\bar S_y\star\partial_y H_z-\bar S_z\star\partial_z H_y,
+\qquad \bar S_w=\mathcal F^{-1}\left[\frac{1}{s_w}\right].\]
+We have:
+\[\frac{1}{s_w}=\frac{\alpha_w+j\omega\epsilon_0}
+{\alpha_w\kappa_w+\sigma_w+j\omega\kappa_w\epsilon_0}.\]
+Now we use:
+\[\frac{a+j\omega b}{c+j\omega d}=\frac{b}{d}
++\frac{a-cb/d}{c+j\omega d}.\]
+Using this and the transform of a decaying exponential:
+\[\bar S_w=\frac{1}{\kappa_w}\delta(t)
+-\frac{\sigma_w}{\kappa_w^2\epsilon_0}
+\exp\left[-\left(\frac{\alpha_w}{\epsilon_0}
++\frac{\sigma_w}{\kappa_w\epsilon_0}\right)t\right]\Theta(t).\]
+So we can write a stretched derivative as:
+\[\partial_{\bar w}F=\frac{1}{\kappa_w}\partial_wF+\psi_{Fw},\qquad
+\psi_{Fw}=-\frac{\sigma_w}{\kappa_w^2\epsilon_0}
+\left[e^{-\gamma_wt}\Theta(t)\right]\star\partial_wF,
+\quad \gamma_w=\frac{\alpha_w+\sigma_w/\kappa_w}{\epsilon_0}.\]
+
+\subsection{Recursive update in code (CPML)}
+We do not need to save the entire field history for this convolution. Integrating the exponential over a step, with the derivative held at its update sample, gives:
+\[\psi_{Fw}^{\mathrm{new}}=b_w\psi_{Fw}^{\mathrm{old}}+C_wD_wF,\qquad
+b_w=e^{-\gamma_w\Delta t},\qquad
+C_w=\frac{\sigma_w}{\sigma_w\kappa_w+\alpha_w\kappa_w^2}(b_w-1).\]
+Here $D_w$ is the same centered difference as before. Where both damping parameters vanish we explicitly set $C_w=0$. Each derivative in a curl gets its own memory variable; the signs stay those of Maxwell's equations. For TM this gives:
+\begin{align*}
+H_x^{n+1/2}&=H_x^{n-1/2}-\frac{\Delta t}{\mu}
+\left(\frac{D_yE_z^n}{\kappa_y}+\psi_{Hxy}^{n+1/2}\right),\\
+H_y^{n+1/2}&=H_y^{n-1/2}+\frac{\Delta t}{\mu}
+\left(\frac{D_xE_z^n}{\kappa_x}+\psi_{Hyx}^{n+1/2}\right),\\
+E_z^{n+1}&=C_aE_z^n+C_b\left[
+\frac{D_xH_y^{n+1/2}}{\kappa_x}-\frac{D_yH_x^{n+1/2}}{\kappa_y}
++\psi_{Ezx}^{n+1}-\psi_{Ezy}^{n+1}\right].
+\end{align*}
+The TE updates use the same substitution in their three curl terms.
+
+In \texttt{setup\_pml\_vars}, the stored PML $\sigma$ and $\alpha$ already include the factor $\Delta t/\epsilon_0$, so \texttt{\_bC} uses $b=\exp[-(\sigma/\kappa+\alpha)]$. The array differences omit $\Delta$ since it is included in $S$. At fractional depth $d$ into the layer we use:
+\[\sigma(d)=\sigma_{\max}d^m,\qquad
+\kappa(d)=1+(\kappa_{\max}-1)d^m,\qquad
+\alpha(d)=\alpha_{\max}(1-d),\qquad m=3.\]
+The $E$ and $H$ profiles are sampled at their own integer and half-integer positions. The arrays \texttt{psi\_Hxy}, \texttt{psi\_Hyx}, \texttt{psi\_Ezx}, \texttt{psi\_Ezy} store the TM memories, and the four remaining arrays do the same for TE. They are updated immediately before the corresponding field in \texttt{pml\_update\_H} and \texttt{pml\_update\_E}. The outermost $E_z$ ring is still PEC; the layer attenuates the wave before it reaches this wall and again on its way back. We keep the sources and measurement contour outside the PML and check the result as the layer thickness is increased.
+
+\section{Near to far field}
+We do not need a grid extending all the way to the far field. The fields on a closed contour $C$ surrounding the source and all conductors determine the outgoing field outside it. The contour and exterior must be in homogeneous free space; the contour must lie before the PML.
+
+For TM$_z$, use the outward normal $\hat n=(n_x,n_y)$ and counterclockwise tangent $\hat t=(-n_y,n_x)$. Then:
+\[H_t=n_xH_y-n_yH_x,\qquad \partial_n E_z=j\omega\mu_0H_t.\]
+With $\hat r=(\cos\phi,\sin\phi)$ and $k=\omega/c_0$, the angular amplitude, up to an angle-independent constant, is:
+\[F(\phi)=\oint_C\left[(\hat n\cdot\hat r)\widehat E_z
+-\eta_0\widehat H_t\right]e^{jk\hat r\cdot\mathbf r'}\,dl'.\]
+This follows from Green's identity using the outgoing 2D Green function
+$G=-jH_0^{(2)}(k|\mathbf r-\mathbf r'|)/4$ and its large-distance limit. Thus $E_z\propto e^{-jkr}F(\phi)/\sqrt r$. Our plots show normalized power:
+\[P(\phi)=\frac{|F(\phi)|^2}{\max_\phi|F(\phi)|^2},\qquad
+P_{\rm dB}=10\log_{10}P.\]
+This is a 2D radiation pattern, with cylindrical spreading and power per unit length in $z$; it is not the full 3D pattern or gain of a finite wire dipole.
+
+In \texttt{antenna.ipynb}, \texttt{NearToFar} accumulates the Fourier sums after each call to \texttt{step}. At this point the fields are $E^n$ and $\widetilde H^{n-1/2}$, so:
+\[\widehat E=\sum_n E^n e^{-j\Omega n},\qquad
+\widehat{\widetilde H}=\sum_n\widetilde H^{n-1/2}e^{-j\Omega(n-1/2)},
+\qquad\Omega=2\pi f_{\rm norm}.\]
+The common time-step factor cancels in the normalized pattern. We average the two adjacent magnetic samples onto each electric sample on the contour, then integrate the four sides with trapezoidal endpoint weights. Since the code already stores $\widetilde H=\eta_0H$, no extra impedance factor is applied. Positions and line elements are in cells, so $k$ in code is $2\pi/\lambda_{\rm cells}$. Two nested contours and the accumulated pattern before the final tail of the pulse provide checks on contour and run-length dependence.
+
+\subsection{Analytical problem to work on}
+Take free space, $\partial_z=0$ and time dependence $e^{j\omega t}$. A set of impressed electric line currents is described by:
+\[J_z(x,y)=\sum_{q=1}^N I_q\delta(x-x_q)\delta(y-y_q).\]
+Solve:
+\[(\nabla_{xy}^2+k^2)E_z=j\omega\mu_0J_z,\qquad
+\lim_{r\to\infty}\sqrt r\,(\partial_r E_z+jkE_z)=0.\]
+Find the outgoing field in terms of Hankel functions, take its far-field limit, and calculate the normalized angular power. Measure $\phi$ from $+x$ towards $+y$. Work through these cases matching the notebook:
+\begin{enumerate}
+\item One line current at the origin.
+\item Two equal, in-phase currents at $(0,-d/2)$ and $(0,+d/2)$ with $d=\lambda/2$ (broadside).
+\item The same positions with $d=\lambda/4$ and $I_2=jI_1$ (endfire). Determine which direction has the maximum and which has the null.
+\end{enumerate}
+The notebook overlays the corresponding array-factor powers as a check on the numerical transform. Source magnitudes here are prescribed; mutual coupling and an antenna feed impedance are not part of this analytical model.
+
+For the original metal geometry, instead impose $E_z=0$ on two strips, each of width $2\Delta$, occupying $-L_a-\Delta/2<y<-\Delta/2$ and $\Delta/2<y<L_a+\Delta/2$. Their centers are at $x=-\Delta/2$ and they extend infinitely along $z$. Drive the gap with two equal line currents:
+\[J_z(x,y)=\frac{I_0}{2}[\delta(x+\Delta)+\delta(x)]\delta(y).\]
+This centers the excitation across the two-cell width; driving only the $x=0$ gap cell, as in the original setup, gives an asymmetric feed. Find the induced surface current and outgoing field, then its normalized far-field power. The notebook uses $L_a=19\Delta$ and $39\Delta$, with $\lambda=80\Delta$; these are approximately half- and full-wavelength total spans. This boundary-value problem generally needs an integral equation or numerical solution, unlike the prescribed-current array examples. The existing very large conductivity approximates the PEC condition.
+
+If the intended analytical antenna is instead a conventional thin wire along $y$, take a finite 3D wire of length $L$, prescribe $I(y)=I_0\sin[k(L/2-|y|)]$ for $|y|\leq L/2$, and derive its far-zone field and power versus angle from the wire axis, especially for $L=\lambda/2$. This is a separate 3D problem; the TM$_z$ split strips are not a discretization of that wire.
+
+\subsection{Analytical solution (two line sources)}
+The outgoing Green function above satisfies $(\nabla^2+k^2)G=-\delta^{(2)}(\mathbf r-\mathbf r')$. So with our $e^{j\omega t}$ convention:
+\begin{align*}
+E_z(\mathbf r)&=-j\omega\mu_0\int G(\mathbf r,\mathbf r')J_z(\mathbf r')\,d^2r'\\
+&=-\frac{\omega\mu_0}{4}\int H_0^{(2)}(k|\mathbf r-\mathbf r'|)
+\left[I_1\delta^{(2)}(\mathbf r'-\mathbf r_1)+I_2\delta^{(2)}(\mathbf r'-\mathbf r_2)\right]d^2r'.
+\end{align*}
+Now evaluate the delta functions:
+\[E_z(\mathbf r)=-\frac{\omega\mu_0}{4}
+\left[I_1H_0^{(2)}(k|\mathbf r-\mathbf r_1|)+I_2H_0^{(2)}(k|\mathbf r-\mathbf r_2|)\right].\]
+The overall minus sign follows from the source sign in the wave equation; it will cancel from the normalized power.
+
+Put $\mathbf r_1=-\tfrac d2\hat y$, $\mathbf r_2=+\tfrac d2\hat y$ and measure $\theta$ from $+y$. At large distance:
+\[|\mathbf r-\mathbf r_q|=r-\hat r\cdot\mathbf r_q+O(d^2/r),\qquad
+H_0^{(2)}(kR)\sim\sqrt{\frac{2}{\pi kR}}e^{j\pi/4}e^{-jkR}.\]
+We neglect the distance difference in the amplitude but keep it in the phase. This requires $kr\gg1$, $r\gg d$ and $kd^2/r\ll1$. Then:
+\[E_z(r,\theta)\sim-\frac{\omega\mu_0}{4}\sqrt{\frac{2}{\pi kr}}
+e^{j\pi/4}e^{-jkr}\underbrace{\left[I_1e^{-ja\cos\theta}+I_2e^{ja\cos\theta}\right]}_{A(\theta)},
+\qquad a=\frac{kd}{2}.\]
+Expand the two angular exponentials using Jacobi--Anger:
+\[e^{\pm ja\cos\theta}=\sum_{m=-\infty}^{\infty}(\pm j)^mJ_m(a)e^{jm\theta}.\]
+So the angular amplitude is:
+\[A(\theta)=\sum_{m=-\infty}^{\infty}
+\left[I_1(-j)^m+I_2j^m\right]J_m(a)e^{jm\theta}.\]
+This is the Bessel expansion of the far field. For the power pattern we can also use the two exponentials directly, $P=|A|^2/\max|A|^2$. The two cases simplify to:
+\begin{align*}
+I_2=I_1,\quad d=\lambda/2:
+&\qquad P(\theta)=\cos^2\left(\frac{\pi}{2}\cos\theta\right),\\
+I_2=jI_1,\quad d=\lambda/4:
+&\qquad P(\theta)=\frac{1-\sin\left(\frac{\pi}{2}\cos\theta\right)}{2}.
+\end{align*}
+The first has broadside maxima along $\pm x$ and nulls along $\pm y$. The second has its maximum along $-y$ and null along $+y$. In the notebook the angle is measured from $+x$, so substitute $\cos\theta=\sin\phi$ to compare with its plots.
+
+\smallskip
+For reference: \href{https://eecs.wsu.edu/~schneidj/ufdtd/index.html}{Schneider, Understanding the FDTD Method} (ABCs, 2D grids and near-to-far fields), and \href{https://meep.readthedocs.io/en/latest/Perfectly_Matched_Layer/}{the Meep PML notes} (matching and numerical convergence).
 
 \end{document}
